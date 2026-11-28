@@ -187,6 +187,7 @@ $('#fi').onchange=e=>{
  play(first);e.target.value='';
 };
 setInterval(()=>{
+ if(nativeActive)return;
  let c=0;if(tracks[idx].url)c=audio.currentTime||0;else if(dem&&ctx)c=ctx.currentTime-dem.t0;
  $('#tm').textContent=String(Math.floor(c/60)).padStart(2,'0')+':'+String(Math.floor(c%60)).padStart(2,'0');
 },250);
@@ -200,7 +201,7 @@ function pollNative(){
   const m=JSON.parse(AndroidBridge.getMediaInfo());
   if(m.active){
    nativeActive=true;
-   $('#ttl').textContent=m.title||'BLUETOOTH AUDIO';
+   $('#ttl').textContent=(m.title||'BLUETOOTH AUDIO')+(m.artist?' · '+m.artist:'');
    $('#src').textContent='BLUETOOTH';
    $('#trk').textContent='A2DP / AVRCP';
    $('#pp').innerHTML=m.playing?'&#10074;&#10074;':'&#9654;&#xFE0E;';

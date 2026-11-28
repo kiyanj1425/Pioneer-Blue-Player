@@ -167,6 +167,7 @@ function applyEq(){if(!ctx)return;eq.b.gain.value=eqv[0]*1.5;eq.m.gain.value=eqv
 function applyVol(){if(master)master.gain.value=muted?0:Math.pow(vol/30,2)}
 
 /* transport */
+function stop(){audio.pause();}
 function play(i){
  if(window.AndroidBridge){const m=JSON.parse(AndroidBridge.getMediaInfo());if(m.active){AndroidBridge.transport(i<idx?0:2);return}}
  if(!tracks.length)return;

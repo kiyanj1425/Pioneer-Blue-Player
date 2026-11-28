@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         setRequestedOrientation(0);
         applyKeepScreen();
+        applySavedBrightness();
         playerView = new PlayerView(this);
         setContentView(playerView);
         refreshSessions();
@@ -308,10 +309,14 @@ public class MainActivity extends Activity {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(24, 12, 24, 4);
+        final AlertDialog[] settingsDialog = new AlertDialog[1];
         Button source = new Button(this);
         source.setText("SELECT MUSIC SOURCE");
         layout.addView(source, new LinearLayout.LayoutParams(-1, -2));
-        source.setOnClickListener(v -> { showSettingsDismissed(); chooseSource(); });
+        source.setOnClickListener(v -> {
+            if (settingsDialog[0] != null) settingsDialog[0].dismiss();
+            chooseSource();
+        });
 
         Switch keep = new Switch(this);
         keep.setText("Keep screen awake");
@@ -362,13 +367,13 @@ public class MainActivity extends Activity {
 
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("PIONEER SETTINGS")
                 .setView(layout).setPositiveButton("DONE", null).create();
-        dialog.getWindow();
+        settingsDialog[0] = dialog;
         dialog.show();
-        dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
     }
 
-    private void showSettingsDismissed() {
-        // The settings dialog is closed by the source action's own navigation.
+    private void applySavedBrightness() {
+        setBrightness(prefs.getInt(KEY_BRIGHTNESS, 100));
     }
 
     private void setBrightness(int value) {

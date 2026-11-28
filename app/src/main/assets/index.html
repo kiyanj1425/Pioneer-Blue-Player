@@ -71,27 +71,60 @@ body{padding:0}
 .menu{font-size:14px}
 .chip{padding:8px 12px}
 }
+
+/* One-column Pioneer deck layout */
+body{min-height:100vh;display:flex;align-items:stretch;justify-content:center;padding:6px}
+.unit{width:min(100%,820px);max-width:820px;display:flex;flex-direction:column;gap:8px;padding:8px 12px}
+.eq-panel{order:0;border:1px solid #273d52;border-radius:7px;padding:6px 9px;background:linear-gradient(#202630,#0b1017);box-shadow:inset 0 0 12px #000}
+.eq-title{font-size:11px;letter-spacing:.22em;color:var(--c);text-shadow:0 0 7px var(--c);margin-bottom:4px}
+.eq-panel .chips{margin-bottom:4px}
+.eq-panel .chip{padding:3px 8px;font-size:9px}
+.eq-sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.eq-sliders .sl{grid-template-columns:42px 1fr 22px;margin:0;gap:5px;font-size:9px}
+.eq-sliders .sl input{min-width:0}
+.ctl{order:1;margin:0;grid-template-columns:1fr auto 1fr}
+.kw{width:116px;height:116px;margin:0 10px}
+.side{height:54px;width:min(100%,100px)}
+.row{order:2;margin:0;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.k{height:36px}
+.lcd{order:3;min-height:125px;aspect-ratio:16/4.8}
+.brand{order:4;margin:0}
+.hint{display:none}
+#ttl{font-size:clamp(13px,2.5vw,20px)}
+#tm{font-size:clamp(12px,2vw,17px)}
+@media (max-height:430px) and (orientation:landscape){
+ body{padding:2px}.unit{gap:4px;padding:4px 9px}
+ .eq-panel{padding:3px 7px}.eq-title{margin-bottom:2px}
+ .eq-panel .chips{margin-bottom:2px}.eq-panel .chip{padding:2px 6px}
+ .kw{width:92px;height:92px}.side{height:44px}
+ .k{height:30px}.lcd{min-height:95px}
+}
+
 </style>
 </head>
 <body>
 <div class="unit">
  <div class="lcd" id="lcd">
   <canvas id="cv"></canvas>
-  <div class="t top"><span id="src">DEMO</span><span id="dn">SPECTRUM</span><span id="eqn">EQ FLAT</span></div>
-  <div class="t" id="ttl">PRESS PLAY</div>
-  <div class="t" id="trk">TRK 01/03</div>
+  <div class="t top"><span id="src"></span><span id="dn">SPECTRUM</span><span id="eqn">EQ FLAT</span></div>
+  <div class="t" id="ttl"></div>
+  <div class="t" id="trk"></div>
   <div class="t" id="tm">00:00</div>
   <div id="big"><div id="bt"></div><div id="bn"></div><div id="bar"><div id="bf"></div></div></div>
   <div class="menu" id="menu">
-   <h4>SOUND SETTINGS</h4>
-   <div class="chips" id="pre"></div>
-   <div class="sl"><span>BASS</span><input type="range" id="s0" min="-7" max="7" value="0"><b id="v0">0</b></div>
-   <div class="sl"><span>MID</span><input type="range" id="s1" min="-7" max="7" value="0"><b id="v1">0</b></div>
-   <div class="sl"><span>TREBLE</span><input type="range" id="s2" min="-7" max="7" value="0"><b id="v2">0</b></div>
-   <h4 style="margin-top:8px">ILLUMINATION</h4>
+   <h4>ILLUMINATION</h4>
    <div class="sw" id="sw"></div>
   </div>
  </div>
+ <section class="eq-panel" id="eqPanel">
+  <div class="eq-title">SOUND EQUALIZER</div>
+  <div class="chips" id="pre"></div>
+  <div class="eq-sliders">
+   <div class="sl"><span>BASS</span><input type="range" id="s0" min="-7" max="7" value="0"><b id="v0">0</b></div>
+   <div class="sl"><span>MID</span><input type="range" id="s1" min="-7" max="7" value="0"><b id="v1">0</b></div>
+   <div class="sl"><span>TREBLE</span><input type="range" id="s2" min="-7" max="7" value="0"><b id="v2">0</b></div>
+  </div>
+ </section>
  <div class="ctl">
   <button class="side" id="prev" aria-label="قبلی"><svg viewBox="0 0 34 26"><path d="M16 2v22L2 13zM32 2v22L18 13z"/></svg></button>
   <div class="kw" id="kw"><div class="knob" id="knob" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="30"></div></div>
@@ -113,7 +146,7 @@ body{padding:0}
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),g=cv.getContext('2d'),audio=new Audio();
 let ctx,an,master,bus,eq={},dem=null,vol=14,muted=false,mode=0,playing=false,started=false,idx=0,acc='#2bb3ff',eqv=[0,0,0],pname='FLAT';
-const tracks=[{n:'NIGHT DRIVE',bpm:104,root:45,sc:[0,3,7,10]},{n:'BLUE HORIZON',bpm:122,root:50,sc:[0,4,7,11]},{n:'CITY LIGHTS',bpm:90,root:43,sc:[0,3,5,7,10]}];
+const tracks=[];
 const modes=['SPECTRUM','SCOPE','RADIAL','WAVES'];
 const presets={FLAT:[0,0,0],POWERFUL:[5,-1,3],NATURAL:[2,0,2],VOCAL:[-2,4,1],BASS:[7,0,-2]};
 const colors={BLUE:'#2bb3ff',ICE:'#a6ecff',GREEN:'#3dff9a',AMBER:'#ffb02e',RED:'#ff4d4d',WHITE:'#e8f0ff'};
@@ -133,48 +166,29 @@ function init(){
 function applyEq(){if(!ctx)return;eq.b.gain.value=eqv[0]*1.5;eq.m.gain.value=eqv[1]*1.5;eq.t.gain.value=eqv[2]*1.5}
 function applyVol(){if(master)master.gain.value=muted?0:Math.pow(vol/30,2)}
 
-/* demo synth */
-let nb;
-function noise(){if(nb)return nb;nb=ctx.createBuffer(1,ctx.sampleRate*.3,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return nb}
-const hz=m=>440*Math.pow(2,(m-69)/12);
-function env(o,out,t,a,len,peak){const e=ctx.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(peak,t+a);e.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(e);e.connect(out);o.start(t);o.stop(t+len+.05)}
-function note(d,t,s){
- const T=d.t,out=d.out;
- if(s%4===0){const o=ctx.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.14);env(o,out,t,.005,.28,1)}
- if(s%2===1){const o=ctx.createBufferSource();o.buffer=noise();const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7000;o.connect(f);env(f,out,t,.002,.06,.22);o.start(t);o.stop(t+.1)}
- if([0,3,6,10,12].includes(s%16)){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=hz(T.root+T.sc[(s>>2)%T.sc.length]);const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;o.connect(f);env(f,out,t,.01,.3,.5);o.start(t);o.stop(t+.4)}
- const o=ctx.createOscillator();o.type='triangle';o.frequency.value=hz(T.root+24+T.sc[(s*3+(s>>3))%T.sc.length]+(s%16>=8?12:0));env(o,out,t,.005,.22,.16);
-}
-function startDemo(t){
- const d={t,next:ctx.currentTime+.1,step:0,t0:ctx.currentTime,out:ctx.createGain()};
- d.out.gain.value=.55;d.out.connect(bus);
- d.id=setInterval(()=>{const sp=60/t.bpm/2;while(d.next<ctx.currentTime+.15){note(d,d.next,d.step);d.next+=sp;d.step++}},30);
- dem=d;
-}
-function stop(){if(dem){clearInterval(dem.id);dem.out.disconnect();dem=null}audio.pause()}
-
 /* transport */
 function play(i){
  if(window.AndroidBridge){const m=JSON.parse(AndroidBridge.getMediaInfo());if(m.active){AndroidBridge.transport(i<idx?0:2);return}}
- init();ctx.resume();stop();
- idx=(i+tracks.length)%tracks.length;const t=tracks[idx];
- if(t.url){audio.src=t.url;audio.play()}else startDemo(t);
- playing=started=true;ttl(t.n);ui();flash('TRACK',String(idx+1).padStart(2,'0'));
+ if(!tracks.length)return;
+ init();ctx.resume();stop();idx=(i+tracks.length)%tracks.length;
+ const t=tracks[idx];audio.src=t.url;audio.play().catch(()=>{});
+ playing=started=true;ttl(t.n);ui();
 }
 function toggle(){
  if(window.AndroidBridge){const m=JSON.parse(AndroidBridge.getMediaInfo());if(m.active){AndroidBridge.transport(1);return}}
+ if(!tracks.length)return;
  if(!started){play(idx);return}
- if(playing){ctx.suspend();audio.pause();playing=false;flash('PAUSE','')}
- else{ctx.resume();if(tracks[idx].url)audio.play();playing=true;flash('PLAY','')}
+ if(playing){ctx.suspend();audio.pause();playing=false}else{ctx.resume();audio.play();playing=true}
  ui();
 }
 audio.onended=()=>play(idx+1);
 function ui(){
  $('#pp').innerHTML=playing?'&#10074;&#10074;':'&#9654;&#xFE0E;';
- $('#src').textContent=tracks[idx].url?'USB':'DEMO';
- $('#trk').textContent='TRK '+String(idx+1).padStart(2,'0')+'/'+String(tracks.length).padStart(2,'0');
+ $('#src').textContent=tracks.length?'USB':'';
+ $('#trk').textContent=tracks.length?'TRK '+String(idx+1).padStart(2,'0')+'/'+String(tracks.length).padStart(2,'0'):'';
+ if(!tracks.length)$('#ttl').textContent='';
 }
-function ttl(s){const e=$('#ttl');e.innerHTML='<span></span>';e.firstChild.textContent=s;requestAnimationFrame(()=>e.classList.toggle('mq',e.firstChild.scrollWidth>e.clientWidth))}
+function ttl(s){const e=$('#ttl');e.textContent=s||'';e.classList.remove('mq');requestAnimationFrame(()=>e.classList.toggle('mq',e.scrollWidth>e.clientWidth))}
 $('#prev').onclick=()=>play(idx-1);
 $('#next').onclick=()=>play(idx+1);
 $('#pp').onclick=toggle;
@@ -187,28 +201,33 @@ $('#fi').onchange=e=>{
  play(first);e.target.value='';
 };
 setInterval(()=>{
- if(nativeActive)return;
- let c=0;if(tracks[idx].url)c=audio.currentTime||0;else if(dem&&ctx)c=ctx.currentTime-dem.t0;
+ if(nativeActive||!tracks.length)return;
+ let c=audio.currentTime||0;
  $('#tm').textContent=String(Math.floor(c/60)).padStart(2,'0')+':'+String(Math.floor(c%60)).padStart(2,'0');
 },250);
 
 
 /* Native Bluetooth media-session integration */
 let nativeActive=false;
+function clearNativeDisplay(){
+ nativeActive=false;$('#ttl').textContent='';$('#src').textContent='';$('#trk').textContent='';
+ $('#tm').textContent='00:00';$('#pp').innerHTML='&#9654;&#xFE0E;';playing=false;
+}
 function pollNative(){
  if(!window.AndroidBridge)return;
  try{
   const m=JSON.parse(AndroidBridge.getMediaInfo());
   if(m.active){
    nativeActive=true;
-   $('#ttl').textContent=(m.title||'BLUETOOTH AUDIO')+(m.artist?' · '+m.artist:'');
-   $('#src').textContent='BLUETOOTH';
-   $('#trk').textContent='A2DP / AVRCP';
+   const title=(m.title||'').trim(),artist=(m.artist||'').trim();
+   $('#ttl').textContent=title?(title+(artist?' · '+artist:'')):'';
+   $('#ttl').classList.remove('mq');
+   requestAnimationFrame(()=>$('#ttl').classList.toggle('mq',$('#ttl').scrollWidth>$('#ttl').clientWidth));
+   $('#src').textContent='';$('#trk').textContent='';
    $('#pp').innerHTML=m.playing?'&#10074;&#10074;':'&#9654;&#xFE0E;';
-   $('#tm').textContent=fmtTime(m.position);
-   playing=!!m.playing;
-  }else if(nativeActive){nativeActive=false;$('#src').textContent='USB / DEMO';}
- }catch(e){}
+   $('#tm').textContent=fmtTime(m.position);playing=!!m.playing;
+  }else if(nativeActive){clearNativeDisplay()}
+ }catch(e){clearNativeDisplay()}
 }
 function fmtTime(ms){const c=Math.max(0,Math.floor((ms||0)/1000));return String(Math.floor(c/60)).padStart(2,'0')+':'+String(c%60).padStart(2,'0')}
 setInterval(pollNative,700);

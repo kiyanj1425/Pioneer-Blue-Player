@@ -184,7 +184,8 @@ function pollNative(){
   if(m.active){
    nativeActive=true;
    const title=(m.title||'').trim(),artist=(m.artist||'').trim();
-   $('#ttl').textContent=title?(title+(artist?' · '+artist:'')):'';
+   const placeholder=!title||/^(bluetooth audio|unknown|no title)$/i.test(title)||/a2dp\\s*\\/\\s*avrcp/i.test(artist);
+   $('#ttl').textContent=placeholder?'':(title+(artist?' · '+artist:''));
    $('#ttl').classList.remove('mq');
    requestAnimationFrame(()=>$('#ttl').classList.toggle('mq',$('#ttl').scrollWidth>$('#ttl').clientWidth));
    $('#src').textContent='';$('#trk').textContent='';

@@ -30,7 +30,7 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 4
 .lcd-wrap{height:74%;position:relative;border:5px solid #111316;border-radius:5px;background:#070e15;box-shadow:inset 0 0 0 1px #60666b,0 1px 0 #777;overflow:hidden}
 .lcd{position:absolute;inset:3px;background:linear-gradient(180deg,#b7e4ff,#82c7f4 45%,#5ba8dd);color:#071a2a;box-shadow:inset 0 0 20px #fff8;overflow:hidden;font-family:"Courier New",monospace;text-shadow:0 1px #fff7}
 .lcd:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#00345a13 0 1px,transparent 1px 3px),linear-gradient(90deg,#fff2,transparent 15%,transparent 85%,#00375a18)}
-#demoCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.3}
+#demoVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#07121d;image-rendering:pixelated;opacity:.82}
 .lcd-top{position:absolute;z-index:1;left:3%;right:3%;top:6%;display:flex;justify-content:space-between;font-size:clamp(9px,1.1vw,15px);font-weight:bold;letter-spacing:.04em}
 .track-title{position:absolute;z-index:1;left:4%;right:4%;top:37%;height:29%;font-size:clamp(13px,2vw,27px);font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;text-align:center}
 .track-title.scroll{justify-content:flex-start;text-overflow:clip}
@@ -56,7 +56,7 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 4
     <div class="knob-zone" id="volZone"><div class="knob" id="volKnob" role="slider" aria-label="Volume"><i class="knob-mark" id="volMark"></i></div><div class="knob-label">VOLUME</div></div>
     <div class="lcd-wrap">
      <div class="lcd">
-      <canvas id="demoCanvas"></canvas>
+      <video id="demoVideo" autoplay muted loop playsinline preload="auto"><source src="carrozzeria-pixel-demo.mov" type="video/mp4"></video>
       <div class="lcd-top"><span id="source">DEMO</span><span id="trackNo">F 01 · T 01</span><span id="eqLabel">EQ FLAT</span></div>
       <div class="track-title" id="title">CARROZZERIA DEMO</div>
       <div class="progress"><i id="progressFill"></i></div>
@@ -95,7 +95,7 @@ $('fileInput').onchange=e=>{const files=[...e.target.files];if(!files.length)ret
 $('eject').onclick=()=>$('fileInput').click();$('keyUsb').onclick=()=>$('fileInput').click();
 $('keySrc').onclick=()=>{sourceMode=(sourceMode+1)%3;$('source').textContent=['DEMO','USB','BT AUDIO'][sourceMode];if(sourceMode===1)$('fileInput').click();else if(sourceMode===2)pollNative();else{flashTitle('CARROZZERIA DEMO');$('codec').textContent='MP3 · 128 kbps'}};
 $('keyEq').onclick=()=>{eqMode=(eqMode+1)%eqNames.length;$('eqLabel').textContent='EQ '+eqNames[eqMode]};
-$('keyDisp').onclick=()=>{displayMode=(displayMode+1)%3;$('codec').textContent=['MP3 · 128 kbps','SPECTRUM ANALYZER','PIXEL DEMO'][displayMode];$('demoCanvas').style.opacity=displayMode===0?'.28':'.85'};
+$('keyDisp').onclick=()=>{displayMode=(displayMode+1)%3;$('codec').textContent=['MP3 · 128 kbps','SPECTRUM ANALYZER','PIXEL DEMO'][displayMode];$('demoVideo').style.opacity=displayMode===0?'.82':'1'};
 function pollNative(){const m=getNative();if(!m)return;if(m.active){nativeActive=true;sourceMode=2;$('source').textContent='BT AUDIO';const title=(m.title||'').trim(),artist=(m.artist||'').trim();if(title&&!/^(bluetooth audio|unknown|no title)$/i.test(title))flashTitle(title+(artist?'  ·  '+artist:''));$('trackNo').textContent='AVRCP';$('clock').textContent=formatTime(m.position);$('codec').textContent='BLUETOOTH';playing=!!m.playing;$('volumeText').textContent='BT LINK'}else if(nativeActive){nativeActive=false;$('source').textContent='DEMO';$('trackNo').textContent='F 01 · T 01';$('volumeText').textContent='VOL '+String(vol).padStart(2,'0')}}
 function formatTime(ms){const n=Math.max(0,Math.floor((ms||0)/1000));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 setInterval(()=>{pollNative();if(!nativeActive&&tracks.length){$('clock').textContent=formatTime(audio.currentTime*1000);$('progressFill').style.width=(audio.duration?audio.currentTime/audio.duration*100:0)+'%'}},500);
@@ -104,9 +104,6 @@ bindKnob($('volKnob'),d=>setVolume(vol+d/9),()=>{muted=!muted;applyVolume();$('v
 bindKnob($('seekKnob'),d=>{if(Math.abs(d)>5){window._seekAccum=(window._seekAccum||0)+d;if(window._seekAccum>35){window._seekAccum=0;playTrack(index+1)}else if(window._seekAccum< -35){window._seekAccum=0;playTrack(index-1)}}},()=>togglePlay());
 setVolume(vol,false);
 addEventListener('keydown',e=>{if(e.key==='ArrowUp')setVolume(vol+1);else if(e.key==='ArrowDown')setVolume(vol-1);else if(e.key==='ArrowRight')playTrack(index+1);else if(e.key==='ArrowLeft')playTrack(index-1);else if(e.code==='Space'){e.preventDefault();togglePlay()}});
-/* Low-resolution animated LCD graphics: intentionally rendered at a tiny internal resolution and enlarged with nearest-neighbour pixels. */
-const canvas=$('demoCanvas'),ctx=canvas.getContext('2d');let tick=0;
-function draw(){const w=Math.max(1,Math.floor(canvas.clientWidth/4)),h=Math.max(1,Math.floor(canvas.clientHeight/4));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false;tick+=.035;const bars=28,bw=w/bars;for(let i=0;i<bars;i++){const v=3+Math.abs(Math.sin(tick+i*.37))*h*.52+Math.abs(Math.sin(tick*.43+i*.12))*h*.2;ctx.fillStyle=i%3===0?'#073c67':'#0d578a';ctx.fillRect(Math.floor(i*bw),Math.floor(h-v),Math.max(1,Math.floor(bw-1)),Math.floor(v))}ctx.fillStyle='#d9f2ff';for(let i=0;i<7;i++){const x=(tick*13+i*17)%(w+10)-5,y=Math.floor(h*.2+Math.sin(tick+i)*h*.12);ctx.fillRect(Math.floor(x),y,2,2)}requestAnimationFrame(draw)}
-requestAnimationFrame(draw);
+const demoVideo=$('demoVideo');demoVideo.addEventListener('canplay',()=>demoVideo.play().catch(()=>{}));
 </script>
 </body></html>

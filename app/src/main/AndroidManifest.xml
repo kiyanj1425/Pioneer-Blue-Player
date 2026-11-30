@@ -5,6 +5,7 @@
     <application
         android:allowBackup="true"
         android:label="Pioneer Player"
+        android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false"
         android:supportsRtl="true">

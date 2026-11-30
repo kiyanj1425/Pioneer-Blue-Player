@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [ main ]
+    branches: [ main, carrozzeria-physical-interface ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pioneer-Blue-Player-debug
+          name: Pioneer-Blue-Player-Carrozzeria
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

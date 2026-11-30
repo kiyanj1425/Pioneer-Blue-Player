@@ -33,7 +33,7 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 4
 #demoVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#07121d;image-rendering:pixelated;opacity:.82}
 .lcd-top{position:absolute;z-index:1;left:3%;right:3%;top:6%;display:flex;justify-content:space-between;font-size:clamp(9px,1.1vw,15px);font-weight:bold;letter-spacing:.04em}
 .track-title{position:absolute;z-index:1;left:4%;right:4%;top:37%;height:29%;font-size:clamp(13px,2vw,27px);font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;text-align:center}
-.track-title.scroll{justify-content:flex-start;text-overflow:clip}
+.track-title.scroll{justify-content:flex-start;text-overflow:clip}[hidden]{display:none!important}
 .lcd-bottom{position:absolute;z-index:1;left:3%;right:3%;bottom:7%;display:flex;align-items:center;justify-content:space-between;font-size:clamp(8px,1vw,13px);font-weight:bold}
 .progress{position:absolute;z-index:2;left:3%;right:3%;bottom:27%;height:3px;background:#143c5a55}
 .progress i{display:block;width:0;height:100%;background:#07395e}
@@ -58,7 +58,7 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 4
      <div class="lcd">
       <video id="demoVideo" autoplay muted loop playsinline preload="auto"><source src="carrozzeria-pixel-demo.mov" type="video/mp4"></video>
       <div class="lcd-top"><span id="source">DEMO</span><span id="trackNo">F 01 · T 01</span><span id="eqLabel">EQ FLAT</span></div>
-      <div class="track-title" id="title">CARROZZERIA DEMO</div>
+      <div class="track-title" id="title" hidden></div>
       <div class="progress"><i id="progressFill"></i></div>
       <div class="lcd-bottom"><span id="codec">MP3 · 128 kbps</span><span id="clock">00:00</span><span id="volumeText">VOL 14</span></div>
      </div>
@@ -88,15 +88,15 @@ function setVolume(v,show=true){vol=Math.max(0,Math.min(30,Math.round(v)));if(vo
 function getNative(){if(!window.AndroidBridge)return null;try{return JSON.parse(AndroidBridge.getMediaInfo())}catch(e){return null}}
 function transport(action){if(window.AndroidBridge){const m=getNative();if(m&&m.active){AndroidBridge.transport(action);return true}}return false}
 function playTrack(i){if(!tracks.length)return;if(transport(i<index?0:2))return;initAudio();audioCtx.resume();index=(i+tracks.length)%tracks.length;audio.src=tracks[index].url;audio.play().then(()=>{playing=started=true;updateTrack()}).catch(()=>{});updateTrack()}
-function updateTrack(){if(!tracks.length)return;flashTitle(tracks[index].name);$('source').textContent='USB';$('trackNo').textContent='F 01 · T '+String(index+1).padStart(2,'0');$('codec').textContent='MP3 · LOCAL';$('clock').textContent='00:00';$('progressFill').style.width='0%'}
+function updateTrack(){if(!tracks.length)return;$('title').hidden=false;flashTitle(tracks[index].name);$('source').textContent='USB';$('trackNo').textContent='F 01 · T '+String(index+1).padStart(2,'0');$('codec').textContent='MP3 · LOCAL';$('clock').textContent='00:00';$('progressFill').style.width='0%'}
 function togglePlay(){if(transport(1))return;if(!tracks.length){$('fileInput').click();return}if(!started){playTrack(index);return}if(playing){audio.pause();playing=false}else{audioCtx.resume();audio.play();playing=true}}
 audio.onended=()=>playTrack(index+1);
 $('fileInput').onchange=e=>{const files=[...e.target.files];if(!files.length)return;tracks=files.map(f=>({name:f.name.replace(/\.[^.]+$/,'').toUpperCase(),url:URL.createObjectURL(f)}));index=0;playTrack(0);e.target.value=''};
 $('eject').onclick=()=>$('fileInput').click();$('keyUsb').onclick=()=>$('fileInput').click();
-$('keySrc').onclick=()=>{sourceMode=(sourceMode+1)%3;$('source').textContent=['DEMO','USB','BT AUDIO'][sourceMode];if(sourceMode===1)$('fileInput').click();else if(sourceMode===2)pollNative();else{flashTitle('CARROZZERIA DEMO');$('codec').textContent='MP3 · 128 kbps'}};
+$('keySrc').onclick=()=>{sourceMode=(sourceMode+1)%3;$('source').textContent=['DEMO','USB','BT AUDIO'][sourceMode];if(sourceMode===1)$('fileInput').click();else if(sourceMode===2)pollNative();else{$('title').hidden=true;$('codec').textContent='MP3 · 128 kbps'}};
 $('keyEq').onclick=()=>{eqMode=(eqMode+1)%eqNames.length;$('eqLabel').textContent='EQ '+eqNames[eqMode]};
 $('keyDisp').onclick=()=>{displayMode=(displayMode+1)%3;$('codec').textContent=['MP3 · 128 kbps','SPECTRUM ANALYZER','PIXEL DEMO'][displayMode];$('demoVideo').style.opacity=displayMode===0?'.82':'1'};
-function pollNative(){const m=getNative();if(!m)return;if(m.active){nativeActive=true;sourceMode=2;$('source').textContent='BT AUDIO';const title=(m.title||'').trim(),artist=(m.artist||'').trim();if(title&&!/^(bluetooth audio|unknown|no title)$/i.test(title))flashTitle(title+(artist?'  ·  '+artist:''));$('trackNo').textContent='AVRCP';$('clock').textContent=formatTime(m.position);$('codec').textContent='BLUETOOTH';playing=!!m.playing;$('volumeText').textContent='BT LINK'}else if(nativeActive){nativeActive=false;$('source').textContent='DEMO';$('trackNo').textContent='F 01 · T 01';$('volumeText').textContent='VOL '+String(vol).padStart(2,'0')}}
+function pollNative(){const m=getNative();if(!m)return;if(m.active){nativeActive=true;sourceMode=2;$('source').textContent='BT AUDIO';const title=(m.title||'').trim(),artist=(m.artist||'').trim();if(title&&!/^(bluetooth audio|unknown|no title)$/i.test(title)){$('title').hidden=false;flashTitle(title+(artist?'  ·  '+artist:''))}else{$('title').hidden=true}$('trackNo').textContent='AVRCP';$('clock').textContent=formatTime(m.position);$('codec').textContent='BLUETOOTH';playing=!!m.playing;$('volumeText').textContent='BT LINK'}else if(nativeActive){nativeActive=false;$('title').hidden=true;$('source').textContent='DEMO';$('trackNo').textContent='F 01 · T 01';$('volumeText').textContent='VOL '+String(vol).padStart(2,'0')}}
 function formatTime(ms){const n=Math.max(0,Math.floor((ms||0)/1000));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 setInterval(()=>{pollNative();if(!nativeActive&&tracks.length){$('clock').textContent=formatTime(audio.currentTime*1000);$('progressFill').style.width=(audio.duration?audio.currentTime/audio.duration*100:0)+'%'}},500);
 function bindKnob(el,callback,click){let start=null;el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);start={x:e.clientX,y:e.clientY,a:Math.atan2(e.clientY-el.getBoundingClientRect().top-el.clientHeight/2,e.clientX-el.getBoundingClientRect().left-el.clientWidth/2),moved:0}});el.addEventListener('pointermove',e=>{if(!start)return;const r=el.getBoundingClientRect(),a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);let d=(a-start.a)*180/Math.PI;if(d>180)d-=360;if(d< -180)d+=360;start.a=a;start.moved+=Math.abs(d);if(Math.abs(d)>0.2)callback(d)});const end=()=>{if(start&&start.moved<5&&click)click();start=null};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}

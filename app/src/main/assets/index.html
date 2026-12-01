@@ -76,7 +76,7 @@ body{display:block;background:radial-gradient(ellipse at 50% 42%,#42464b 0,#2023
 </div>
 <script>
 const $=id=>document.getElementById(id);
-function fitDeck(){const w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);const width=Math.min(w*.96,h*.76*3.05,1400);const deck=$('deck');deck.style.width=width+'px';deck.style.height=(width/3.05)+'px';deck.style.setProperty('--scale',String(width/1000));}
+function fitDeck(){const root=document.documentElement;const w=Math.max(1,root.clientWidth||window.innerWidth);const width=Math.min(w*.96,1400);const deck=$('deck');deck.style.width=width+'px';deck.style.height=(width/3.05)+'px';deck.style.setProperty('--scale',String(width/1000));}
 fitDeck();window.addEventListener('resize',fitDeck);window.addEventListener('orientationchange',fitDeck);if(window.visualViewport)window.visualViewport.addEventListener('resize',fitDeck);
 const audio=new Audio();let audioCtx,analyser,master,sourceNode,vol=14,muted=false,tracks=[],index=0,started=false,playing=false,nativeActive=false,displayMode=0,sourceMode=0,eqMode=0,nativeTrackKey='',nativeWasPlaying=false;
 const eqNames=['FLAT','POWER','NATURAL','VOCAL','BASS'];

@@ -37,7 +37,7 @@ body{display:block;background:radial-gradient(ellipse at 50% 42%,#42464b 0,#2023
 .lcd-bottom{position:absolute;z-index:1;left:3%;right:3%;bottom:7%;display:flex;align-items:center;justify-content:space-between;font-size:.8em;font-weight:bold}
 .progress{position:absolute;z-index:2;left:3%;right:3%;bottom:27%;height:3px;background:#143c5a55}
 .progress i{display:block;width:0;height:100%;background:#07395e}
-.sidekey{position:absolute;z-index:3;bottom:3%;font-size:.75vw;font-weight:bold;color:#222;background:linear-gradient(#f4f4f4,#92969a);border:1px solid #56595d;border-radius:2px;padding:4px 7px;box-shadow:0 1px 2px #0008;cursor:pointer}
+.sidekey{position:absolute;z-index:3;bottom:3%;font-size:.65em;font-weight:bold;color:#222;background:linear-gradient(#f4f4f4,#92969a);border:1px solid #56595d;border-radius:2px;padding:4px 7px;box-shadow:0 1px 2px #0008;cursor:pointer}
 #keySrc{left:2%}#keyEq{left:17%}#keyDisp{right:17%}#keyUsb{right:2%}
 .bottomline{position:absolute;left:0;right:0;bottom:0;height:20%;display:flex;align-items:center;justify-content:space-between;padding:0 3.5%;color:#333;font-size:.75em;font-weight:bold;letter-spacing:.12em;text-shadow:0 1px #fff}
 .model{font-weight:900;letter-spacing:.18em}
@@ -77,7 +77,7 @@ body{display:block;background:radial-gradient(ellipse at 50% 42%,#42464b 0,#2023
 <script>
 const $=id=>document.getElementById(id);
 function fitDeck(){const w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);const width=Math.min(w*.96,h*.76*3.05,1400);const deck=$('deck');deck.style.width=width+'px';deck.style.height=(width/3.05)+'px';deck.style.setProperty('--scale',String(width/1000));}
-fitDeck();window.addEventListener('resize',fitDeck);
+fitDeck();window.addEventListener('resize',fitDeck);window.addEventListener('orientationchange',fitDeck);if(window.visualViewport)window.visualViewport.addEventListener('resize',fitDeck);
 const audio=new Audio();let audioCtx,analyser,master,sourceNode,vol=14,muted=false,tracks=[],index=0,started=false,playing=false,nativeActive=false,displayMode=0,sourceMode=0,eqMode=0,nativeTrackKey='',nativeWasPlaying=false;
 const eqNames=['FLAT','POWER','NATURAL','VOCAL','BASS'];
 function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();sourceNode=audioCtx.createMediaElementSource(audio);analyser=audioCtx.createAnalyser();analyser.fftSize=128;master=audioCtx.createGain();sourceNode.connect(analyser);analyser.connect(master);master.connect(audioCtx.destination);applyVolume()}
